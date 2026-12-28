@@ -54,7 +54,7 @@ export class Title extends Phaser.Scene {
     this.pad = drawLaunchPad(this).setDepth(2)
     this.rocket = new Rocket(this, 640, PAD_TOP - FIN_Y)
     // The clouds wait above the screen, for the rocket to climb through.
-    this.sky.clouds.setY(-800)
+    this.sky.clouds.setY(-880)
 
     this.countdown = makeArcadeText(this, 640, 170, '', 110, THEME.accent).setDepth(10)
     ;['3', '2', '1'].forEach((number, i) => this.duringLaunch(i * 600, () => this.showCount(number)))

@@ -6,7 +6,7 @@ export const PAD_TOP = 616
 /** The ground, launch pad and tower the rocket lifts off from. */
 export function drawLaunchPad(scene: Phaser.Scene): Phaser.GameObjects.Container {
   const lights = scene.add.graphics()
-  lights.fillStyle(0xbfe9ff, 0.07)
+  lights.fillLinearGradient(0, 650, 0, 250, [{ color: 0xbfe9ff, alpha: 0.16 }, { color: 0xbfe9ff, alpha: 0 }])
   lights.fillTriangle(250, 650, 560, 250, 720, 250)
   lights.fillTriangle(1030, 650, 560, 250, 720, 250)
 

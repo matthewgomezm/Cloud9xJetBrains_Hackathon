@@ -51,7 +51,11 @@ export class Rocket {
       color: [0xfff3b0, 0xffc233, 0xff7b1c, 0xc92a1e],
     })
     this.body = drawRocket(scene).setPosition(x, y).setScale(SCALE)
-    for (const part of [this.padSmoke, this.smoke, this.flame, this.body]) part.setDepth(3)
+    // The launch pad is at depth 2, so it hides the flame that would show through it.
+    this.smoke.setDepth(1)
+    this.flame.setDepth(1)
+    this.padSmoke.setDepth(3)
+    this.body.setDepth(3)
     this.smoke.startFollow(this.body, 0, ENGINE_Y + 15)
     this.flame.startFollow(this.body, 0, ENGINE_Y)
   }

@@ -109,11 +109,14 @@ function bandOutline(radius: number, top: number, bottom: number) {
 function drawHalfRing(pen: Phaser.GameObjects.Graphics, radius: number, color: number, half: 'back' | 'front') {
   const start = half === 'front' ? 0 : Math.PI
   for (const [size, width, alpha] of [[1.5, 0.12, 0.8], [1.75, 0.18, 0.55], [1.98, 0.06, 0.7]]) {
-    const points = Array.from({ length: 41 }, (_, i) => {
-      const angle = start + (Math.PI * i) / 40
-      return new Phaser.Math.Vector2(Math.cos(angle) * radius * size, Math.sin(angle) * radius * size * 0.28)
-    })
-    pen.lineStyle(radius * width, color, alpha).strokePoints(points)
+    // An oval edge, squashed flat. Filling between two of them makes the band thinner where it
+    // passes in front of and behind the planet, as a real ring looks.
+    const edge = (r: number) =>
+      Array.from({ length: 41 }, (_, i) => {
+        const angle = start + (Math.PI * i) / 40
+        return new Phaser.Math.Vector2(Math.cos(angle) * radius * r, Math.sin(angle) * radius * r * 0.28)
+      })
+    pen.fillStyle(color, alpha).fillPoints([...edge(size + width / 2), ...edge(size - width / 2).reverse()], true)
   }
 }
 
