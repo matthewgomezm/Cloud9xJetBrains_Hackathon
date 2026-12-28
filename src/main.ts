@@ -8,7 +8,7 @@ import { Results } from './game/scenes/Results'
 import { Title } from './game/scenes/Title'
 import { TopScores } from './game/scenes/TopScores'
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   backgroundColor: THEME.sky,
@@ -21,3 +21,5 @@ new Phaser.Game({
 
   scene: [Title, Menu, Lightning, new Placeholder('Drones', 'Storm Drones'), Results, Initials, TopScores],
 })
+
+if (import.meta.env.DEV) window.game = game
