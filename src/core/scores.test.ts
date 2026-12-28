@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type Score, type Store, addScore, cleanInitials, clearScores, loadScores, toCsv, topToday } from './scores'
+import { type Score, type Store, addScore, cleanInitials, clearScores, loadScores, placeToday, toCsv, topToday } from './scores'
 
 const now = new Date(2026, 11, 30, 12)
 
@@ -85,6 +85,20 @@ describe('topToday', () => {
     const tie = [score({ id: 'later', createdAt: at + 5 }), score({ id: 'first', createdAt: at })]
     expect(topToday(tie, 'lightning', now)[0].id).toBe('first')
     expect(topToday(Array.from({ length: 15 }, () => score({})), 'lightning', now)).toHaveLength(10)
+  })
+})
+
+describe('placeToday', () => {
+  const others = [score({ score: 200 }), score({ score: 300 }), score({ score: 100, createdAt: 0 })]
+
+  it('says where a new score would land today', () => {
+    expect(placeToday(others, 'lightning', 250, now)).toBe(2)
+    expect(placeToday(others, 'lightning', 150, now)).toBe(1)
+    expect(placeToday([], 'drones', 0, now)).toBe(1)
+  })
+
+  it('goes below an equal score that got there first, as the leaderboard does', () => {
+    expect(placeToday(others, 'lightning', 200, now)).toBe(2)
   })
 })
 

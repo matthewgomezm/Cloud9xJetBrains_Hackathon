@@ -6,6 +6,6 @@ export type GameResult = {
   game: GameId
   /** Milliseconds for lightning (lower is better), points for drones. */
   score: number
-  headline: string
-  lines: string[]
+  /** Smaller numbers to show below the score. `best` ones stand out. */
+  stats: { label: string; value: string; best?: boolean }[]
 }

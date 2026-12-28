@@ -2,6 +2,8 @@ import * as Phaser from 'phaser'
 import { ROUNDS, ReactionRun, StrikeClock } from '../../core/reaction'
 import type { GameResult } from '../../core/types'
 import { abandonWhenHidden, watchIdle } from '../idle'
+import { addMuteKey } from '../muteButton'
+import { play } from '../sounds'
 import { Storm } from '../storm'
 import { THEME, makeArcadeText, makeText } from '../theme'
 
@@ -30,6 +32,7 @@ export class Lightning extends Phaser.Scene {
   create() {
     watchIdle(this)
     abandonWhenHidden(this)
+    addMuteKey(this)
     this.run = new ReactionRun()
     this.phase = 'intro'
     this.clock = new StrikeClock()
@@ -51,20 +54,28 @@ export class Lightning extends Phaser.Scene {
 
   private onClick(pointer: Phaser.Input.Pointer) {
     if (this.phase === 'between') return
-    if (this.phase === 'intro') return this.waitForStrike()
+    if (this.phase === 'intro') {
+      play('press')
+      return this.waitForStrike()
+    }
 
     // A miss costs time: the clock keeps running until the bolt is hit.
     if (this.phase === 'struck' && !this.storm.isOnBolt(pointer.x, pointer.y)) {
       this.message.setText('Missed! Hit the bolt')
+      play('miss')
       return
     }
 
     // The browser's own timestamp is when the click happened, not when we got around to it.
     const result = this.run.click(pointer.event.timeStamp)
     if (result === 'early') {
+      play('early')
       this.pauseThen('Too early!', 'Wait for the lightning', () => this.waitForStrike())
     } else if (result === 'hit') {
       this.storm.burst(pointer.x, pointer.y)
+      // Thunder comes with the hit, not the strike. People react faster to sound, so a sound at
+      // the strike would help players who have speakers on.
+      play('thunder')
       const ms = Math.round(this.run.times[this.run.times.length - 1])
       this.msText.setText(`${ms} ms`)
       this.pauseThen('', '', () => (this.run.done ? this.finish() : this.waitForStrike()))
@@ -101,12 +112,15 @@ export class Lightning extends Phaser.Scene {
   }
 
   private finish() {
-    const fastest = Math.round(Math.min(...this.run.times))
+    const fastest = Math.min(...this.run.times)
     const result: GameResult = {
       game: 'lightning',
       score: this.run.averageMs,
-      headline: `${this.run.averageMs} ms average`,
-      lines: [`Fastest: ${fastest} ms`, `Rounds: ${this.run.times.map((ms) => Math.round(ms)).join('  ')}`],
+      stats: this.run.times.map((ms, i) => ({
+        label: ms === fastest ? `Round ${i + 1}: fastest` : `Round ${i + 1}`,
+        value: `${Math.round(ms)}`,
+        best: ms === fastest,
+      })),
     }
     this.scene.start('Results', result)
   }

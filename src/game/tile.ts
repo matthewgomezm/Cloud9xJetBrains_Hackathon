@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser'
 import { prefersReducedMotion } from './motion'
+import { play } from './sounds'
 import { THEME, makeText } from './theme'
 
 const WIDTH = 420
@@ -52,7 +53,10 @@ export function makeTile(
     .setInteractive({ useHandCursor: true })
     .on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => setLifted(true))
     .on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => setLifted(false))
-    .on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, onClick)
+    .on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => {
+      play('press')
+      onClick()
+    })
 
   if (!still) {
     tile.setScale(0.7)

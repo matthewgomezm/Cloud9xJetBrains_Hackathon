@@ -2,8 +2,10 @@ import * as Phaser from 'phaser'
 import { PAD_TOP, drawLaunchPad } from '../launchPad'
 import { drawLogo } from '../logo'
 import { prefersReducedMotion } from '../motion'
+import { addMuteKey } from '../muteButton'
 import { FIN_Y, Rocket } from '../rocket'
 import { Sky } from '../sky'
+import { play } from '../sounds'
 import { startSpaceTrip } from '../spaceTrip'
 import { addStaffShortcuts } from '../staff'
 import { THEME, makeArcadeText } from '../theme'
@@ -18,6 +20,8 @@ export class Title extends Phaser.Scene {
   private pad?: Phaser.GameObjects.Container
   private countdown?: Phaser.GameObjects.Text
   private phase!: 'launching' | 'revealing' | 'ready' | 'leaving'
+  /** Cuts the engine sound short. */
+  private quietEngine = () => {}
   private reduceMotion = prefersReducedMotion()
 
   constructor() {
@@ -28,6 +32,7 @@ export class Title extends Phaser.Scene {
     this.phase = 'launching'
     this.sky = new Sky(this)
     addStaffShortcuts(this)
+    addMuteKey(this)
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPress, this)
     this.input.on(Phaser.Input.Events.POINTER_DOWN_OUTSIDE, this.onPress, this)
@@ -60,6 +65,7 @@ export class Title extends Phaser.Scene {
     ;['3', '2', '1'].forEach((number, i) => this.duringLaunch(i * 600, () => this.showCount(number)))
     this.duringLaunch(1000, () => {
       this.rocket?.ignite()
+      this.quietEngine = play('launch')
       this.cameras.main.shake(4200, 0.0025)
     })
     this.duringLaunch(1800, () => this.liftOff())
@@ -74,6 +80,7 @@ export class Title extends Phaser.Scene {
 
   private showCount(number: string) {
     this.countdown?.setText(number).setScale(1.5)
+    play('count')
     this.tweens.add({ targets: this.countdown, scale: 1, duration: 250, ease: 'Back.easeOut' })
   }
 
@@ -118,6 +125,8 @@ export class Title extends Phaser.Scene {
       this.pad.setVisible(false)
       this.pad = undefined
     }
+    this.quietEngine()
+    play('title')
     this.countdown?.setVisible(false)
     this.countdown = undefined
     this.cameras.main.resetFX()
@@ -162,6 +171,7 @@ export class Title extends Phaser.Scene {
 
   private leave() {
     this.phase = 'leaving'
+    play('press')
     const { red, green, blue } = Phaser.Display.Color.HexStringToColor(THEME.sky)
     this.cameras.main.fadeOut(300, red, green, blue)
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Menu'))

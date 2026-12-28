@@ -1,6 +1,10 @@
 import * as Phaser from 'phaser'
 import { drawCloud } from './clouds'
 
+/** Sky colors, from the top of the screen to the bottom. */
+export const NIGHT = [0x050a1c, 0x0b1630, 0x2a3f7a]
+export const DUSK = [0x1a1540, 0x54306f, 0xc8604f]
+
 type Star = { dot: Phaser.GameObjects.Rectangle; depth: number }
 
 /** The starry sky behind the title, menu and Storm Drones. The scene must call `update` every frame. */
@@ -13,8 +17,7 @@ export class Sky {
   readonly deepSpace: Phaser.GameObjects.Graphics
   private stars: Star[]
 
-  /** `colors` run from the top of the sky to the bottom. */
-  constructor(scene: Phaser.Scene, colors = [0x050a1c, 0x0b1630, 0x2a3f7a]) {
+  constructor(scene: Phaser.Scene, colors = NIGHT) {
     scene.add
       .graphics()
       .fillLinearGradient(0, 0, 0, 720, colors)

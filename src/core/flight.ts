@@ -12,10 +12,10 @@ export const FLIGHT_KINDS = ['hover', 'glide', 'weave', 'dart'] as const
 export function makeFlight(kind: number, busy: Point[] = []): Flight {
   switch (FLIGHT_KINDS[kind]) {
     case 'hover': {
-      const home = freePoint(30, busy)
+      const home = freePoint(65, busy)
       return (t) => ({
-        x: home.x + 28 * Math.sin(t * 2 * Math.PI),
-        y: home.y + 18 * Math.sin(t * 4 * Math.PI),
+        x: home.x + 65 * Math.sin(t * 2 * Math.PI),
+        y: home.y + 35 * Math.sin(t * 4 * Math.PI),
       })
     }
     case 'glide': {
@@ -24,11 +24,11 @@ export function makeFlight(kind: number, busy: Point[] = []): Flight {
       return (t) => between(from, to, t)
     }
     case 'weave': {
-      const from = freePoint(60, busy)
-      const to = pointAway(from, 60)
+      const from = freePoint(75, busy)
+      const to = pointAway(from, 75)
       return (t) => {
         const p = between(from, to, t)
-        return { x: p.x, y: p.y + 60 * Math.sin(t * 3 * Math.PI) }
+        return { x: p.x, y: p.y + 75 * Math.sin(t * 4 * Math.PI) }
       }
     }
     default: {
@@ -52,7 +52,7 @@ function freePoint(margin: number, busy: Point[]): Point {
 /** A random point a good flying distance from `from`: far enough to notice, near enough to follow. */
 function pointAway(from: Point, margin: number): Point {
   let point = randomPoint(margin)
-  while (distance(point, from) < 220 || distance(point, from) > 480) point = randomPoint(margin)
+  while (distance(point, from) < 280 || distance(point, from) > 570) point = randomPoint(margin)
   return point
 }
 

@@ -49,7 +49,7 @@ test('the title leads to the menu, and the menu to Lightning Strike and back', a
 })
 
 test('a saved score shows the top 10 and survives a reload', async ({ page }) => {
-  await openScreen(page, 'Initials', { game: 'lightning', score: 250, headline: '', lines: [] })
+  await openScreen(page, 'Initials', { game: 'lightning', score: 250, stats: [] })
   await expectScreen(page, 'Initials')
 
   await page.keyboard.type('mg7')
@@ -63,7 +63,7 @@ test('a saved score shows the top 10 and survives a reload', async ({ page }) =>
 })
 
 test('leaving the initials screen saves nothing', async ({ page }) => {
-  await openScreen(page, 'Initials', { game: 'lightning', score: 250, headline: '', lines: [] })
+  await openScreen(page, 'Initials', { game: 'lightning', score: 250, stats: [] })
   await expectScreen(page, 'Initials')
 
   await page.keyboard.type('mg7')
@@ -104,4 +104,89 @@ test('Storm Drones counts hits on a drone and misses beside it', async ({ page }
   expect(await counts()).toEqual({ hits: 0, misses: 1 })
   await expect.poll(() => clickNearDrone(0), { timeout: SLOW }).toBe(true)
   expect(await counts()).toEqual({ hits: 1, misses: 1 })
+})
+
+test('Storm Surge zaps every drone, and a click where one was zapped is not a miss', async ({ page }) => {
+  await openScreen(page, 'Drones')
+  await expect(async () => {
+    await page.mouse.click(640, 300)
+    expect(await page.evaluate(() => (window.game!.scene.getScene('Drones') as any).phase)).toBe('playing')
+  }).toPass({ timeout: SLOW })
+  await page.evaluate(() => (window.game!.scene.getScene('Drones') as any).surge.start())
+
+  // Hit one drone while others are around, then click where another one was.
+  const hitThenClickZapped = () =>
+    page.evaluate(() => {
+      const scene = window.game!.scene.getScene('Drones') as any
+      const [first, second] = scene.drones
+      if (!second) return null
+      const canvas = document.querySelector('canvas')!
+      const box = canvas.getBoundingClientRect()
+      for (const { x, y } of [first.body, second.body].map(({ x, y }) => ({ x, y }))) {
+        const at = { clientX: box.left + (x * box.width) / 1280, clientY: box.top + (y * box.height) / 720 }
+        canvas.dispatchEvent(new MouseEvent('mousedown', { ...at, button: 0, buttons: 1, bubbles: true }))
+        canvas.dispatchEvent(new MouseEvent('mouseup', { ...at, button: 0, bubbles: true }))
+      }
+      return { dronesLeft: scene.drones.length, hits: scene.run.hits, misses: scene.run.misses }
+    })
+  let result: Awaited<ReturnType<typeof hitThenClickZapped>> = null
+  await expect.poll(async () => (result = await hitThenClickZapped()), { timeout: SLOW }).not.toBeNull()
+  expect(result).toEqual({ dronesLeft: 0, hits: 1, misses: 0 })
+})
+
+test('every sound can be heard, none is too loud, and all of them end', async ({ page }) => {
+  const sounds = await page.evaluate(async () => {
+    const path = '/src/game/sounds.ts'
+    const { SOUNDS, loudness } = await import(path)
+    const names = Object.keys(SOUNDS)
+    return Promise.all(names.map(async (name) => ({ name, ...(await loudness(name)) })))
+  })
+  for (const { name, peak, atEnd } of sounds) {
+    expect(peak, `${name} is loud enough`).toBeGreaterThan(0.05)
+    expect(peak, `${name} is not too loud`).toBeLessThan(0.95)
+    expect(atEnd, `${name} ends`).toBeLessThan(0.001)
+  }
+})
+
+test('M on the menu turns sound off, and it stays off after a reload', async ({ page }) => {
+  await openScreen(page, 'Menu')
+  await expectScreen(page, 'Menu')
+  await page.keyboard.press('m')
+  const muted = () => page.evaluate(() => localStorage.getItem('skyarcade.muted'))
+  await expect.poll(muted).toBe('yes')
+
+  await page.reload()
+  await expectScreen(page, 'Title')
+  await page.keyboard.press('m')
+  await expect.poll(muted).toBe('no')
+})
+
+test('M silences sound that is already playing, and the first press cannot be Escape', async ({ page }) => {
+  // Keep hold of the audio the game makes, so the test can look at it.
+  await page.addInitScript(() => {
+    const Original = window.AudioContext
+    window.AudioContext = class extends Original {
+      constructor() {
+        super()
+        ;(window as any).audio = this
+      }
+    }
+    const connect = AudioNode.prototype.connect as any
+    AudioNode.prototype.connect = function (this: AudioNode, to: any, ...rest: any[]) {
+      if (this instanceof GainNode && to instanceof DynamicsCompressorNode) (window as any).speakers = this
+      return connect.call(this, to, ...rest)
+    } as any
+  })
+  await page.reload()
+  await expectScreen(page, 'Title')
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => !!(window as any).audio)).toBe(false)
+
+  await openScreen(page, 'Lightning')
+  await expectScreen(page, 'Lightning')
+  await page.mouse.click(5, 5)
+  const volume = () => page.evaluate(() => (window as any).speakers.gain.value as number)
+  expect(await volume()).toBeGreaterThan(0.5)
+  await page.keyboard.press('m')
+  await expect.poll(volume, { timeout: SLOW }).toBeLessThan(0.01)
 })

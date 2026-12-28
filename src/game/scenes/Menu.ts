@@ -6,6 +6,7 @@ import { ICONS } from '../icons'
 import { watchIdle } from '../idle'
 import { drawLogo } from '../logo'
 import { prefersReducedMotion } from '../motion'
+import { addMuteButton } from '../muteButton'
 import { Sky } from '../sky'
 import { addStaffShortcuts } from '../staff'
 import { store } from '../store'
@@ -30,6 +31,7 @@ export class Menu extends Phaser.Scene {
     makeText(this, 640, 185, 'Pick a challenge', 28)
     this.addTile(400, 'lightning')
     this.addTile(880, 'drones')
+    addMuteButton(this)
   }
 
   update(_time: number, delta: number) {

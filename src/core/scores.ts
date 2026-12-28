@@ -51,6 +51,12 @@ export function topToday(scores: Score[], game: GameId, now: Date, limit = 10): 
     .slice(0, limit)
 }
 
+/** The place a new score would take today. Equal scores that came first stay ahead of it. */
+export function placeToday(scores: Score[], game: GameId, score: number, now: Date): number {
+  const atLeastAsGood = (s: Score) => (game === 'lightning' ? s.score <= score : s.score >= score)
+  return topToday(scores, game, now, Infinity).filter(atLeastAsGood).length + 1
+}
+
 export function toCsv(scores: Score[]): string {
   const rows = scores.map((s) => [s.game, s.initials, s.score, new Date(s.createdAt).toISOString()].join(','))
   return ['game,initials,score,time', ...rows].join('\n') + '\n'

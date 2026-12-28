@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AimRun } from './aim'
+import { AimRun, DroneSchedule } from './aim'
 
 describe('AimRun', () => {
   it('rewards streaks, then scales by accuracy', () => {
@@ -50,5 +50,41 @@ describe('AimRun', () => {
     run.hit(200)
     run.hit(301)
     expect(run.avgMs).toBe(251)
+  })
+})
+
+describe('special drones', () => {
+  it('multiplies the points for a drone that is worth more', () => {
+    const run = new AimRun()
+    expect(run.hit(300, 3)).toBe(300)
+    for (let i = 0; i < 3; i++) run.hit(300)
+    expect(run.hit(300, 3)).toBe(600) // 5th in a row, so 2 x 300
+  })
+
+  it('gives points for drones caught by lightning, but no streak or accuracy', () => {
+    const run = new AimRun()
+    run.hit(300)
+    run.miss()
+    expect(run.zap(3)).toBe(300)
+    expect([run.hits, run.streak, run.accuracy]).toEqual([1, 0, 0.5])
+    expect(run.score).toBe(200) // (100 + 300) x 1/2
+  })
+})
+
+describe('DroneSchedule', () => {
+  it('makes every 4th drone a racer', () => {
+    const schedule = new DroneSchedule()
+    const kinds = Array.from({ length: 8 }, () => schedule.next(0))
+    expect(kinds).toEqual(['normal', 'normal', 'normal', 'racer', 'normal', 'normal', 'normal', 'racer'])
+  })
+
+  it('takes turns between electric and swarm drones, at fixed times', () => {
+    const schedule = new DroneSchedule()
+    const sent: [number, string][] = []
+    for (let ms = 0; ms < 30_000; ms += 500) {
+      const kind = schedule.next(ms)
+      if (kind === 'electric' || kind === 'swarm') sent.push([ms, kind])
+    }
+    expect(sent).toEqual([[7000, 'electric'], [12_500, 'swarm'], [18_000, 'electric'], [23_500, 'swarm']])
   })
 })
