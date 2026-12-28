@@ -1,0 +1,23 @@
+import * as Phaser from 'phaser'
+import { THEME } from './game/theme'
+import { Initials } from './game/scenes/Initials'
+import { Lightning } from './game/scenes/Lightning'
+import { Menu } from './game/scenes/Menu'
+import { Placeholder } from './game/scenes/Placeholder'
+import { Results } from './game/scenes/Results'
+import { Title } from './game/scenes/Title'
+import { TopScores } from './game/scenes/TopScores'
+
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: THEME.sky,
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+    width: 1280,
+    height: 720,
+  },
+
+  scene: [Title, Menu, Lightning, new Placeholder('Drones', 'Storm Drones'), Results, Initials, TopScores],
+})
