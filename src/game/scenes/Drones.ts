@@ -8,7 +8,7 @@ import { abandonWhenHidden, watchIdle } from '../idle'
 import { prefersReducedMotion } from '../motion'
 import { Sky } from '../sky'
 import { makeSparkTexture } from '../sparks'
-import { THEME, makeNumber, makeText } from '../theme'
+import { THEME, makeArcadeText, makeText } from '../theme'
 
 const GAME_MS = 30_000
 /** Extra room around each drone that still counts as a hit. */
@@ -75,10 +75,10 @@ export class Drones extends Phaser.Scene {
       .setDepth(6)
 
     this.scoreLabel = makeText(this, 180, 28, '', 22).setDepth(TEXT_DEPTH)
-    this.scoreText = makeNumber(this, 180, 62, '', 30).setDepth(TEXT_DEPTH)
-    this.timeText = makeNumber(this, 640, 50, '', 44).setDepth(TEXT_DEPTH)
+    this.scoreText = makeArcadeText(this, 180, 62, '', 30).setDepth(TEXT_DEPTH)
+    this.timeText = makeArcadeText(this, 640, 50, '', 44).setDepth(TEXT_DEPTH)
     this.streakLabel = makeText(this, 1100, 28, '', 22, THEME.accent).setDepth(TEXT_DEPTH)
-    this.streakText = makeNumber(this, 1100, 62, '', 30, THEME.accent).setDepth(TEXT_DEPTH)
+    this.streakText = makeArcadeText(this, 1100, 62, '', 30, THEME.accent).setDepth(TEXT_DEPTH)
     this.message = makeText(this, 640, 300, 'Click the drones before they fly away', 44).setDepth(TEXT_DEPTH)
     this.detail = makeText(this, 640, 365, 'Click anywhere to begin', 28, THEME.accent).setDepth(TEXT_DEPTH)
 
@@ -162,7 +162,7 @@ export class Drones extends Phaser.Scene {
     const points = this.run.hit(clickedAt - drone.shownAt)
     const { x, y } = drone.body
     this.sparks.explode(26, x, y)
-    this.floatUp(makeNumber(this, x, y - 30, `+${points}`, 24, THEME.accent))
+    this.floatUp(makeArcadeText(this, x, y - 30, `+${points}`, 24, THEME.accent))
     this.remove(drone)
     drone.body.destroy()
   }

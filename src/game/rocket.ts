@@ -1,19 +1,37 @@
 import * as Phaser from 'phaser'
+import { makePuffTexture } from './sparks'
 
-/** How far below the rocket's middle its engine is. */
-const ENGINE_Y = 95
+const SCALE = 1.2
+/** How far below the rocket's middle its engine and the tips of its fins are. */
+const ENGINE_Y = 95 * SCALE
+export const FIN_Y = 112 * SCALE
 
 /** A rocket drawn in code, with a flame and smoke that follow it. */
 export class Rocket {
   readonly body: Phaser.GameObjects.Graphics
   private flame: Phaser.GameObjects.Particles.ParticleEmitter
   private smoke: Phaser.GameObjects.Particles.ParticleEmitter
+  /** Smoke that rolls out sideways when the flame hits the pad. */
+  private padSmoke: Phaser.GameObjects.Particles.ParticleEmitter
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
-    makePuffTexture(scene)
+    const puff = makePuffTexture(scene)
+    this.padSmoke = scene.add.particles(x, y + FIN_Y, puff, {
+      emitting: false,
+      angle: () => (Math.random() < 0.5 ? Phaser.Math.Between(178, 200) : Phaser.Math.Between(-20, 2)),
+      speed: { min: 120, max: 460 },
+      gravityY: 60,
+      lifespan: { min: 900, max: 1800 },
+      frequency: 14,
+      quantity: 2,
+      scale: { start: 0.8, end: 3.2 },
+      alpha: { start: 0.45, end: 0 },
+      tint: 0xc3cde6,
+    })
 
     // Drawn back to front: smoke, then flame, then the rocket.
-    this.smoke = scene.add.particles(0, 0, 'puff', {
+    this.smoke = scene.add.particles(0, 0, puff, {
+      emitting: false,
       angle: { min: 60, max: 120 },
       speed: { min: 60, max: 200 },
       gravityY: 250,
@@ -23,23 +41,37 @@ export class Rocket {
       alpha: { start: 0.35, end: 0 },
       tint: 0xa9b8d8,
     })
-    this.flame = scene.add.particles(0, 0, 'puff', {
+    this.flame = scene.add.particles(0, 0, puff, {
+      emitting: false,
       angle: { min: 82, max: 98 },
       speed: { min: 300, max: 620 },
       lifespan: { min: 200, max: 420 },
       frequency: 8,
-      scale: { start: 0.8, end: 0.15 },
+      scale: { start: 0.95, end: 0.15 },
       color: [0xfff3b0, 0xffc233, 0xff7b1c, 0xc92a1e],
     })
-    this.body = drawRocket(scene).setPosition(x, y)
+    this.body = drawRocket(scene).setPosition(x, y).setScale(SCALE)
+    for (const part of [this.padSmoke, this.smoke, this.flame, this.body]) part.setDepth(3)
     this.smoke.startFollow(this.body, 0, ENGINE_Y + 15)
     this.flame.startFollow(this.body, 0, ENGINE_Y)
+  }
+
+  ignite() {
+    this.flame.start()
+    this.padSmoke.start()
+  }
+
+  /** Off the pad: the smoke now trails behind instead of rolling out sideways. */
+  liftOff() {
+    this.padSmoke.stop()
+    this.smoke.start()
   }
 
   /** Cuts the engine. The smoke already in the air drifts away by itself. */
   stop() {
     this.flame.stop()
     this.smoke.stop()
+    this.padSmoke.stop()
     this.body.setVisible(false)
   }
 }
@@ -74,13 +106,4 @@ function hullOutline(length: number) {
 
 function toVectors(points: number[][]) {
   return points.map(([x, y]) => new Phaser.Math.Vector2(x, y))
-}
-
-/** A soft round puff, used for both flame and smoke. */
-function makePuffTexture(scene: Phaser.Scene) {
-  if (scene.textures.exists('puff')) return
-  const pen = scene.make.graphics({}, false)
-  pen.fillRadialGradient(32, 32, 0, 32, [0xffffff, { color: 0xffffff, alpha: 0 }]).fillCircle(32, 32, 32)
-  pen.generateTexture('puff', 64, 64)
-  pen.destroy()
 }

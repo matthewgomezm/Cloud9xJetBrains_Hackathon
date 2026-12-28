@@ -3,7 +3,7 @@ import { ROUNDS, ReactionRun, StrikeClock } from '../../core/reaction'
 import type { GameResult } from '../../core/types'
 import { abandonWhenHidden, watchIdle } from '../idle'
 import { Storm } from '../storm'
-import { THEME, makeNumber, makeText } from '../theme'
+import { THEME, makeArcadeText, makeText } from '../theme'
 
 const TEXT_DEPTH = 10
 
@@ -36,8 +36,8 @@ export class Lightning extends Phaser.Scene {
     this.storm = new Storm(this)
 
     this.roundLabel = makeText(this, 640, 22, '', 22).setDepth(TEXT_DEPTH)
-    this.roundText = makeNumber(this, 640, 52, '', 24).setDepth(TEXT_DEPTH)
-    this.msText = makeNumber(this, 640, 655, '', 40, THEME.accent).setDepth(TEXT_DEPTH)
+    this.roundText = makeArcadeText(this, 640, 52, '', 24).setDepth(TEXT_DEPTH)
+    this.msText = makeArcadeText(this, 640, 655, '', 40, THEME.accent).setDepth(TEXT_DEPTH)
     this.message = makeText(this, 640, 650, 'Click the lightning bolt as fast as you can', 40).setDepth(TEXT_DEPTH)
     this.detail = makeText(this, 640, 695, 'Click anywhere to begin', 24, THEME.accent).setDepth(TEXT_DEPTH)
 

@@ -14,12 +14,12 @@ export const THEME = {
 }
 
 /** The name the arcade font is loaded under. If it fails to load, a plain monospaced font is used. */
-export const NUMBER_FONT = 'ArcadeNumbers'
+export const ARCADE_FONT = 'ArcadePixels'
 
 /** Scores, times and other numbers during a game, in a chunky arcade font. */
-export function makeNumber(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = THEME.text) {
+export function makeArcadeText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = THEME.text) {
   return makeText(scene, x, y, text, size, color)
-    .setFontFamily(`${NUMBER_FONT}, monospace`)
+    .setFontFamily(`${ARCADE_FONT}, monospace`)
     .setShadow(0, 3, '#050a1c', 0, false, true)
 }
 

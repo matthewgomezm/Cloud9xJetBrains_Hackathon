@@ -9,3 +9,14 @@ export function makeSparkTexture(scene: Phaser.Scene): string {
   }
   return 'spark'
 }
+
+/** Makes a soft round puff for flames, smoke and nebulae, once, and returns its name. */
+export function makePuffTexture(scene: Phaser.Scene): string {
+  if (!scene.textures.exists('puff')) {
+    const pen = scene.make.graphics({}, false)
+    pen.fillRadialGradient(32, 32, 0, 32, [0xffffff, { color: 0xffffff, alpha: 0 }]).fillCircle(32, 32, 32)
+    pen.generateTexture('puff', 64, 64)
+    pen.destroy()
+  }
+  return 'puff'
+}

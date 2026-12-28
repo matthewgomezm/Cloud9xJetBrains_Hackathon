@@ -9,6 +9,8 @@ export class Sky {
   speed = 0
   /** A bank of clouds along the bottom of the screen. */
   readonly clouds: Phaser.GameObjects.Container
+  /** The near-black of outer space, hidden until something fades it in. */
+  readonly deepSpace: Phaser.GameObjects.Graphics
   private stars: Star[]
 
   /** `colors` run from the top of the sky to the bottom. */
@@ -17,6 +19,11 @@ export class Sky {
       .graphics()
       .fillLinearGradient(0, 0, 0, 720, colors)
       .fillRect(-20, -20, 1320, 760)
+    this.deepSpace = scene.add
+      .graphics()
+      .fillLinearGradient(0, 0, 0, 720, [0x020308, 0x07051a, 0x120a2e])
+      .fillRect(-20, -20, 1320, 760)
+      .setAlpha(0)
 
     this.stars = Array.from({ length: 110 }, () => {
       const depth = Phaser.Math.FloatBetween(0.15, 1)
