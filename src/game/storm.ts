@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser'
 import { type Point, distanceToBolt, makeBolt, pickDifferent } from '../core/bolt'
 import { drawCloud } from './clouds'
+import { prefersReducedMotion } from './motion'
+import { makeSparkTexture } from './sparks'
 import { THEME } from './theme'
 
 const CLOUDS = [
@@ -23,12 +25,12 @@ export class Storm {
   private sparks: Phaser.GameObjects.Particles.ParticleEmitter
   private cloudIndex = -1
   private boltLines: Point[][] = []
-  private reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  private reduceMotion = prefersReducedMotion()
 
   constructor(scene: Phaser.Scene) {
     this.scene = scene
     scene.cameras.main.setBackgroundColor(THEME.sky)
-    makeTextures(scene)
+    makeRaindropTexture(scene)
 
     this.clouds = CLOUDS.map(({ x, y, scale }) => drawCloud(scene, x, y, scale).setDepth(DEPTH.cloud))
     this.bolt = scene.add.graphics().setDepth(DEPTH.bolt).setVisible(false)
@@ -37,7 +39,7 @@ export class Storm {
     if (!this.reduceMotion) makeRain(scene)
 
     this.sparks = scene.add
-      .particles(0, 0, 'spark', {
+      .particles(0, 0, makeSparkTexture(scene), {
         emitting: false,
         speed: { min: 120, max: 420 },
         angle: { min: 0, max: 360 },
@@ -95,12 +97,10 @@ export class Storm {
   }
 }
 
-/** Small white shapes made in code, so there are no image files to load. */
-function makeTextures(scene: Phaser.Scene) {
+function makeRaindropTexture(scene: Phaser.Scene) {
   if (scene.textures.exists('raindrop')) return
   const pen = scene.make.graphics({}, false)
   pen.fillStyle(0xffffff).fillRect(0, 0, 2, 18).generateTexture('raindrop', 2, 18)
-  pen.clear().fillStyle(0xffffff).fillCircle(5, 5, 5).generateTexture('spark', 10, 10)
   pen.destroy()
 }
 

@@ -1,9 +1,10 @@
 import * as Phaser from 'phaser'
 import { THEME } from './game/theme'
+import { Boot } from './game/scenes/Boot'
+import { Drones } from './game/scenes/Drones'
 import { Initials } from './game/scenes/Initials'
 import { Lightning } from './game/scenes/Lightning'
 import { Menu } from './game/scenes/Menu'
-import { Placeholder } from './game/scenes/Placeholder'
 import { Results } from './game/scenes/Results'
 import { Title } from './game/scenes/Title'
 import { TopScores } from './game/scenes/TopScores'
@@ -19,7 +20,7 @@ const game = new Phaser.Game({
     height: 720,
   },
 
-  scene: [Title, Menu, Lightning, new Placeholder('Drones', 'Storm Drones'), Results, Initials, TopScores],
+  scene: [Boot, Title, Menu, Lightning, Drones, Results, Initials, TopScores],
 })
 
 if (import.meta.env.DEV) window.game = game

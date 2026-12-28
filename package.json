@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource/press-start-2p": "^6.0.0",
     "phaser": "^4.3.0"
   },
   "devDependencies": {

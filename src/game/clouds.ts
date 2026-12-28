@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser'
+import { prefersReducedMotion } from './motion'
 import { THEME } from './theme'
 
 /** A puffy cloud that drifts slowly from side to side. */
@@ -12,6 +13,8 @@ export function drawCloud(scene: Phaser.Scene, x: number, y: number, scale: numb
   ].map(([dx, dy, w, h]) => scene.add.ellipse(dx, dy, w, h, THEME.cloud))
 
   const cloud = scene.add.container(x, y, puffs).setScale(scale)
+  if (prefersReducedMotion()) return cloud
+
   scene.tweens.add({
     targets: cloud,
     x: x + Phaser.Math.Between(25, 45),

@@ -3,7 +3,7 @@ import { ROUNDS, ReactionRun, StrikeClock } from '../../core/reaction'
 import type { GameResult } from '../../core/types'
 import { abandonWhenHidden, watchIdle } from '../idle'
 import { Storm } from '../storm'
-import { THEME, makeText } from '../theme'
+import { THEME, makeNumber, makeText } from '../theme'
 
 const TEXT_DEPTH = 10
 
@@ -16,7 +16,10 @@ export class Lightning extends Phaser.Scene {
   private storm!: Storm
   private message!: Phaser.GameObjects.Text
   private detail!: Phaser.GameObjects.Text
+  private roundLabel!: Phaser.GameObjects.Text
   private roundText!: Phaser.GameObjects.Text
+  /** Your time after a hit. It takes the place of the message. */
+  private msText!: Phaser.GameObjects.Text
   private strikeTimer?: Phaser.Time.TimerEvent
 
   constructor() {
@@ -32,13 +35,18 @@ export class Lightning extends Phaser.Scene {
     this.clock = new StrikeClock()
     this.storm = new Storm(this)
 
-    this.roundText = makeText(this, 640, 40, '', 28).setDepth(TEXT_DEPTH)
+    this.roundLabel = makeText(this, 640, 22, '', 22).setDepth(TEXT_DEPTH)
+    this.roundText = makeNumber(this, 640, 52, '', 24).setDepth(TEXT_DEPTH)
+    this.msText = makeNumber(this, 640, 655, '', 40, THEME.accent).setDepth(TEXT_DEPTH)
     this.message = makeText(this, 640, 650, 'Click the lightning bolt as fast as you can', 40).setDepth(TEXT_DEPTH)
     this.detail = makeText(this, 640, 695, 'Click anywhere to begin', 24, THEME.accent).setDepth(TEXT_DEPTH)
 
-    this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onClick, this)
-    // Clicks on the empty bars beside the game count too: they start it, and can be early or miss.
-    this.input.on(Phaser.Input.Events.POINTER_DOWN_OUTSIDE, this.onClick, this)
+    // Wait a moment before listening, so a double click on the menu doesn't skip the instructions.
+    this.time.delayedCall(400, () => {
+      this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onClick, this)
+      // Clicks on the empty bars beside the game count too: they start it, and can be early or miss.
+      this.input.on(Phaser.Input.Events.POINTER_DOWN_OUTSIDE, this.onClick, this)
+    })
   }
 
   private onClick(pointer: Phaser.Input.Pointer) {
@@ -58,13 +66,16 @@ export class Lightning extends Phaser.Scene {
     } else if (result === 'hit') {
       this.storm.burst(pointer.x, pointer.y)
       const ms = Math.round(this.run.times[this.run.times.length - 1])
-      this.pauseThen(`${ms} ms`, '', () => (this.run.done ? this.finish() : this.waitForStrike()))
+      this.msText.setText(`${ms} ms`)
+      this.pauseThen('', '', () => (this.run.done ? this.finish() : this.waitForStrike()))
     }
   }
 
   private waitForStrike() {
     this.phase = 'waiting'
-    this.roundText.setText(`Round ${this.run.times.length + 1} of ${ROUNDS}`)
+    this.roundLabel.setText('Round')
+    this.roundText.setText(`${this.run.times.length + 1}/${ROUNDS}`)
+    this.msText.setText('')
     this.message.setText('Wait for it...')
     this.detail.setText('')
     this.storm.prepare()

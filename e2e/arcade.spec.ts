@@ -1,11 +1,15 @@
 import { type Page, expect, test } from '@playwright/test'
 
+// GitHub's machines have no graphics card and draw only a few frames a second. The game's clock
+// slows down with them, so the title can take far longer there than on a real computer.
+const SLOW = 60_000
+
 function currentScreen(page: Page) {
   return page.evaluate(() => window.game?.scene.getScenes(true)[0]?.scene.key)
 }
 
 async function expectScreen(page: Page, name: string) {
-  await expect.poll(() => currentScreen(page), { timeout: 10_000 }).toBe(name)
+  await expect.poll(() => currentScreen(page), { timeout: SLOW }).toBe(name)
 }
 
 /** Jumps straight to a screen, so a test doesn't have to play a whole game first. */
@@ -35,7 +39,7 @@ test('the title leads to the menu, and the menu to Lightning Strike and back', a
   await expect(async () => {
     await page.keyboard.press('Space')
     expect(await currentScreen(page)).toBe('Menu')
-  }).toPass({ timeout: 10_000 })
+  }).toPass({ timeout: SLOW })
 
   await page.mouse.click(400, 420)
   await expectScreen(page, 'Lightning')
@@ -66,4 +70,38 @@ test('leaving the initials screen saves nothing', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expectScreen(page, 'Menu')
   expect(await page.evaluate(() => localStorage.getItem('skyarcade.scores.v1'))).toBeNull()
+})
+
+test('Storm Drones counts hits on a drone and misses beside it', async ({ page }) => {
+  await openScreen(page, 'Drones')
+  await expectScreen(page, 'Drones')
+  // The first moments ignore clicks, so click until the game starts.
+  await expect(async () => {
+    await page.mouse.click(640, 300)
+    expect(await page.evaluate(() => (window.game!.scene.getScene('Drones') as any).phase)).toBe('playing')
+  }).toPass({ timeout: SLOW })
+
+  // Find a drone and click it in one step, so it can't fly off in between.
+  const clickNearDrone = (offsetY: number) =>
+    page.evaluate((offsetY) => {
+      const [drone] = (window.game!.scene.getScene('Drones') as any).drones
+      if (!drone) return false
+      const canvas = document.querySelector('canvas')!
+      const box = canvas.getBoundingClientRect()
+      const clientX = box.left + (drone.body.x * box.width) / 1280
+      const clientY = box.top + ((drone.body.y + offsetY) * box.height) / 720
+      canvas.dispatchEvent(new MouseEvent('mousedown', { clientX, clientY, button: 0, buttons: 1, bubbles: true }))
+      canvas.dispatchEvent(new MouseEvent('mouseup', { clientX, clientY, button: 0, bubbles: true }))
+      return true
+    }, offsetY)
+  const counts = () =>
+    page.evaluate(() => {
+      const { hits, misses } = (window.game!.scene.getScene('Drones') as any).run
+      return { hits, misses }
+    })
+
+  await expect.poll(() => clickNearDrone(100), { timeout: SLOW }).toBe(true)
+  expect(await counts()).toEqual({ hits: 0, misses: 1 })
+  await expect.poll(() => clickNearDrone(0), { timeout: SLOW }).toBe(true)
+  expect(await counts()).toEqual({ hits: 1, misses: 1 })
 })

@@ -13,9 +13,25 @@ export const THEME = {
   font: 'system-ui, sans-serif',
 }
 
+/** The name the arcade font is loaded under. If it fails to load, a plain monospaced font is used. */
+export const NUMBER_FONT = 'ArcadeNumbers'
+
+/** Scores, times and other numbers during a game, in a chunky arcade font. */
+export function makeNumber(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = THEME.text) {
+  return makeText(scene, x, y, text, size, color)
+    .setFontFamily(`${NUMBER_FONT}, monospace`)
+    .setShadow(0, 3, '#050a1c', 0, false, true)
+}
+
 export function makeText(scene: Phaser.Scene, x: number, y: number, text: string, size: number, color = THEME.text) {
   return scene.add
-    .text(x, y, text, { fontFamily: THEME.font, fontSize: `${size}px`, color })
+    .text(x, y, text, {
+      fontFamily: THEME.font,
+      fontSize: `${size}px`,
+      color,
+      // Room above and below, or the tails of letters like g and y get cut off.
+      padding: { y: Math.ceil(size * 0.15) },
+    })
     .setOrigin(0.5)
 }
 
